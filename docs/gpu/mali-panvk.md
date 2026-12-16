@@ -1,44 +1,48 @@
-# ARM Mali Bifrost/Valhall support via Mesa PanVK (`mali_kbase`)
+# ARM Mali Bifrost support via Mesa PanVK
 
-Unrooted Vulkan hardware acceleration for ARM Mali Bifrost and Valhall GPUs
-(such as **MediaTek Helio G99 / G100 / Mali-G57 MC2**) whose vendor Vulkan driver
-is below `metal2vulkan-runtime`'s Vulkan 1.3 floor (e.g. Vulkan 1.1.177).
+This branch bundles the experimental `soulexit/panvk-kirin990` **v1.3.0**
+build of Mesa PanVK for ARM Mali Bifrost GPUs using the stock `mali_kbase`
+kernel driver.
 
-## How it works
+The PanVK release lists Mali-G52 MC2 (Helio G80 / Vivo V21s) as tested for
+driver tests, Winlator rendering, and a D3D11 game. That is useful evidence
+for the GPU family, but it does not prove that iDroid's `metal2vulkan-runtime`
+Vulkan 1.3 floor is satisfied on every G52 device.
 
-1. **Mesa PanVK (`libvulkan_panfrost.so`) via `libadrenotools`:**
-   When the device's vendor driver is refused, `Gpu.java` probes `libvulkan_panfrost.so`
-   (tested with `JimVulkan/mali-panvk` `mali-panvk-27.0.0-devel-r10`, Mesa 27 over stock
-   `/dev/mali0` `mali_kbase`) with `PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1` and `M2V_SMALL_FLOOR=1`
-   (512-thread compute workgroups and optional `shaderOutputLayer`; `shaderOutputViewportIndex`
-   is already optional in `metal2vulkan`'s floor).
-2. **Driver identity check (`gpu/host/vulkan_shim.c`):**
-   When `IDROID_VULKAN_DRIVER_NAME=libvulkan_panfrost.so`, `vulkan_shim.c` verifies
-   `VkPhysicalDeviceDriverProperties::driverID == VK_DRIVER_ID_MESA_PANVK` in `vkCreateDevice`
-   so a silent `libadrenotools` fallback to the vendor driver cannot enter the phone's
-   small-floor PanVK path.
-3. **Zero-copy MediaTek `AHardwareBuffer` display (`gpu/host/display_out.hpp`):**
-   When running on PanVK, `DisplayOut` allocates linear uncompressed `AImageReader` buffers
-   (`GPU_FRAMEBUFFER | GPU_SAMPLED_IMAGE | CPU_READ_OFTEN`, without `COMPOSER_OVERLAY`) and
-   waits on PanVK's acquire fence (`poll` with `EINTR` retry; timed-out frames are returned
-   via `AImage_deleteAsync` without publishing) before handing the buffer to the app,
-   avoiding black frames on MediaTek SurfaceFlinger while keeping hardware AFBC enabled on
-   internal offscreen render targets.
-4. **Runtime tuning (`app/src/dev/idroid/panel/Gpu.java`):**
-   - Keeps refresh rate at 60 Hz only when running under `M2V_SMALL_FLOOR=1` (e.g. 2-core
-     Mali-G57); GPUs that pass the standard floor keep native high refresh rates (e.g. 120 Hz).
-   - Enables Mesa's size-bounded disk shader cache (`MESA_SHADER_CACHE_DIR`, 512 MiB) and
-     async submit thread (`MESA_VK_ENABLE_SUBMIT_THREAD=1`).
+## Integration in this fork
+
+1. **Bundled driver:** `scripts/fetch-panvk.sh` downloads the v1.3.0 release,
+   verifies both the archive and `libvulkan_panfrost.so` SHA-256 values, and
+   includes its license notices in the APK.
+2. **Opt-in selection:** PanVK is tried first only when
+   `files/gpu-panvk` exists in the app's private files directory. Otherwise
+   the normal system-driver / Turnip selection remains in effect.
+3. **Small-floor probe:** the PanVK host is launched with
+   `M2V_SMALL_FLOOR=1` and is probed for app rendering. This relaxes only the
+   existing small-floor requirements; it does not waive descriptor-indexing
+   features or descriptor limits.
+4. **Host-memory imports:** the metal2vulkan patch series permits non-coherent
+   host-pointer imports for Mesa PanVK on aarch64 Android when Shared
+   coherence tracking is active. The imported allocation is mapped in place
+   and flushed/invalidated through the runtime's coherence tracking.
+5. **Driver identity:** the Vulkan shim verifies that the selected PanVK
+   library reports `VK_DRIVER_ID_MESA_PANVK`; it does not silently accept a
+   vendor-driver fallback.
+
+## Current limitation
+
+Packaging the driver and passing the APK build do not establish that the
+runtime can use it. The runtime still checks descriptor-indexing features and
+large update-after-bind descriptor limits. A device that does not expose those
+requirements is correctly refused; simply lowering the floor would risk
+invalid descriptor accesses and GPU faults.
+
+The bundled v1.3.0 binary's hash is verified at build time. Runtime support on
+the target phone must still be confirmed by a successful GPU-host probe and
+actual guest rendering.
 
 ## Building
 
-Follow the standard GPU build instructions in [gpu/README.md](../../gpu/README.md) to build the
-GPU host and Metal bundle, and pass a prebuilt `libvulkan_panfrost.so` with its license notices
-to `scripts/build-gpu.sh driver`:
-
-```sh
-scripts/build-gpu.sh lib bundle host
-PANVK=/path/to/libvulkan_panfrost.so PANVK_NOTICES=/path/to/NOTICE.txt \
-    scripts/build-gpu.sh driver
-scripts/build.sh && scripts/build-apk.sh
-```
+The normal GPU build instructions are in [gpu/README.md](../../gpu/README.md).
+The APK workflow invokes `scripts/fetch-panvk.sh` and passes the verified
+library and notices to `scripts/build-gpu.sh driver`.
