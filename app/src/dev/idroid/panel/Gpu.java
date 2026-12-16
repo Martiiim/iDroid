@@ -303,18 +303,21 @@ final class Gpu {
     static List<Attempt> attempts(Device device, List<Driver> drivers, boolean shim, boolean appsOnly) {
         List<Attempt> order = new ArrayList<>();
         for (Driver driver : drivers) {
-            Probe mode = driver == Driver.PANVK ? Probe.EXPERIMENTAL : Probe.YES;
-            order.add(new Attempt(driver, false, false, appsOnly ? Probe.APPS : mode));
+            // The Bifrost PanVK build was tested with the small floor and app-only
+            // rendering: keep the compositor on CPU, as in the earlier Mali-G52 setup.
+            if (driver == Driver.PANVK)
+                order.add(new Attempt(driver, true, false, Probe.APPS));
+            else
+                order.add(new Attempt(driver, false, false, appsOnly ? Probe.APPS : Probe.YES));
         }
         // Try the system driver with the adapter before settling for a services-only
         // phone boot. The small floor cannot promise the iOS compositor's blends.
         if (shim && device == Device.PHONE)
             order.add(new Attempt(Driver.SYSTEM, true, true, Probe.APPS));
         for (Driver driver : drivers) {
+            if (driver == Driver.PANVK) continue; // already tried with its small, app-only floor
             if (device == Device.WATCH)
                 order.add(new Attempt(driver, true, false, Probe.APPS));
-            else if (driver == Driver.PANVK)
-                order.add(new Attempt(driver, true, false, appsOnly ? Probe.APPS : Probe.EXPERIMENTAL));
             else if (device == Device.PHONE)
                 order.add(new Attempt(driver, true, false, Probe.SERVICES));
         }
@@ -336,9 +339,9 @@ final class Gpu {
     }
 
     /**
-     * The drivers to try, in order: the device's own first, then bundled Mesa drivers
-     * (Turnip, PanVK); whichever last succeeded with this package and system (or Turnip
-     * when macOS lost the system GPU early) goes first.
+     * The device's own driver first, then bundled Turnip where present. PanVK is a
+     * deliberate Mali diagnostic override: it is only tried when files/gpu-panvk exists,
+     * and then goes first. A last-known-good system/Turnip choice otherwise goes first.
      */
     private static List<Driver> drivers(Context c, File home) {
         List<Driver> available = new ArrayList<>();
