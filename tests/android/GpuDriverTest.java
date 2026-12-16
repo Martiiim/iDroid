@@ -16,15 +16,15 @@ public class GpuDriverTest {
     private static void checkAttempts() {
         List<Gpu.Driver> system = Arrays.asList(Gpu.Driver.SYSTEM);
         List<Gpu.Driver> bundled = Arrays.asList(Gpu.Driver.TURNIP, Gpu.Driver.SYSTEM, Gpu.Driver.PANVK);
-        // All normal drivers, in the requested order, before any small-floor attempt.
+        // PanVK uses the small floor immediately and leaves the compositor on CPU.
         List<Gpu.Attempt> phone = Gpu.attempts(Device.PHONE, bundled, true, false);
         checkAttempt(phone.get(0), Gpu.Driver.TURNIP, false, false, Gpu.Probe.YES);
         checkAttempt(phone.get(1), Gpu.Driver.SYSTEM, false, false, Gpu.Probe.YES);
-        checkAttempt(phone.get(2), Gpu.Driver.PANVK, false, false, Gpu.Probe.EXPERIMENTAL);
+        checkAttempt(phone.get(2), Gpu.Driver.PANVK, true, false, Gpu.Probe.APPS);
         checkAttempt(phone.get(3), Gpu.Driver.SYSTEM, true, true, Gpu.Probe.APPS);
         checkAttempt(phone.get(4), Gpu.Driver.TURNIP, true, false, Gpu.Probe.SERVICES);
         checkAttempt(phone.get(5), Gpu.Driver.SYSTEM, true, false, Gpu.Probe.SERVICES);
-        checkAttempt(phone.get(6), Gpu.Driver.PANVK, true, false, Gpu.Probe.EXPERIMENTAL);
+        if (phone.size() != 6) throw new AssertionError("PanVK must not be retried with the full floor");
         // A package without the shim retains the wallpaper and camera path.
         List<Gpu.Attempt> bare = Gpu.attempts(Device.PHONE, system, false, false);
         if (bare.size() != 2) throw new AssertionError("unexpected attempt without shim");
