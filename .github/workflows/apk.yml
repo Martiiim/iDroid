@@ -332,6 +332,11 @@ jobs:
             echo "::warning::no ANDROID_KEYSTORE secret: signed with a key made for this run"
           fi
 
+      - name: Restore v0.9 version tag for this fork build
+        run: |
+          git cat-file -e aece28c4397b62867bc1e15aee2493803c16ffad^{commit}
+          git tag v0.9 aece28c4397b62867bc1e15aee2493803c16ffad
+
       - name: APK
         id: apk
         run: |
