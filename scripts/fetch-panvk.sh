@@ -20,11 +20,11 @@ command -v unzip >/dev/null || { echo "fetch-panvk: unzip is required" >&2; exit
 
 if command -v sha256sum >/dev/null; then
     verify_sha() {
-        printf '%s  %s\\n' "$1" "$2" | sha256sum -c -
+        printf '%s  %s\n' "$1" "$2" | sha256sum -c -
     }
 elif command -v shasum >/dev/null; then
     verify_sha() {
-        printf '%s  %s\\n' "$1" "$2" | shasum -a 256 -c -
+        printf '%s  %s\n' "$1" "$2" | shasum -a 256 -c -
     }
 else
     echo "fetch-panvk: sha256sum or shasum is required" >&2
