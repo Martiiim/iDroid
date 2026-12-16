@@ -53,6 +53,7 @@ env:
   RVG_COMMITTED_METALLIBS: 1
   NDK_VERSION: 29.0.14206865
   XCODE_VERSION: "27.2"
+  PANVK_VERSION: r10
 
 jobs:
   ios-kept:
@@ -197,14 +198,12 @@ jobs:
           key: gpu-linux-${{ hashFiles('gpu/sources.lock', 'gpu/patches/reims-vgpu/**', 'gpu/patches/metal2vulkan/**') }}
           restore-keys: gpu-linux-
 
-      # Turnip and what loads it (scripts/build-gpu.sh driver), built from the pinned Mesa and
-      # libadrenotools: kept, and not built again where neither the pins, the shim nor what writes
-      # its notices changed. Only non-PR runs save it (below).
+      # Turnip and PanVK, plus the Vulkan shim. The cache key includes the PanVK release.
       - uses: actions/cache/restore@v6
         id: driver
         with:
           path: build/gpu/driver
-          key: driver-${{ env.NDK_VERSION }}-${{ hashFiles('gpu/sources.lock', 'gpu/patches/mesa/**', 'scripts/build-gpu.sh', 'scripts/source-terms.py', 'gpu/host/vulkan_shim.*', 'gpu/host/vulkan_adapt*', 'gpu/env.sh') }}
+          key: driver-${{ env.NDK_VERSION }}-${{ env.PANVK_VERSION }}-${{ hashFiles('gpu/sources.lock', 'gpu/patches/mesa/**', 'scripts/build-gpu.sh', 'scripts/source-terms.py', 'gpu/host/vulkan_shim.*', 'gpu/host/vulkan_adapt*', 'gpu/env.sh') }}
 
       - name: GPU sources
         if: steps.gpu-dist.outputs.cache-hit != 'true'
@@ -288,7 +287,22 @@ jobs:
       - name: GPU host
         run: scripts/build-gpu.sh host
 
-      - name: Turnip and libadrenotools (gpu-host --driver)
+      - name: Download PanVK r10
+        run: |
+          set -euo pipefail
+          ZIP="$RUNNER_TEMP/mali-panvk-${PANVK_VERSION}.zip"
+          curl -fL --retry 3 "https://github.com/JimVulkan/mali-panvk/releases/download/v1.6.0/mali-panvk-27.0.0-devel-r10.zip" -o "$ZIP"
+          echo "7e97db4d79d81ec9461d1e0676b62a865561cb56e21c151693aa25ffbe749f1c  $ZIP" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/panvk"
+          unzip -q "$ZIP" -d "$RUNNER_TEMP/panvk"
+          PANVK_FILE="$(find "$RUNNER_TEMP/panvk" -type f -name libvulkan_panfrost.so -print -quit)"
+          PANVK_NOTICE="$(find "$RUNNER_TEMP/panvk" -type f -name NOTICE.txt -print -quit)"
+          test -s "$PANVK_FILE"
+          test -s "$PANVK_NOTICE"
+          echo "PANVK=$PANVK_FILE" >> "$GITHUB_ENV"
+          echo "PANVK_NOTICES=$PANVK_NOTICE" >> "$GITHUB_ENV"
+
+      - name: Turnip, PanVK and libadrenotools (gpu-host --driver)
         if: steps.driver.outputs.cache-hit != 'true'
         run: |
           scripts/gpu-sources.sh libadrenotools mesa
@@ -296,7 +310,7 @@ jobs:
           sudo apt-get install -y -q bison flex glslang-tools
           # Ubuntu's Meson is older than the one Mesa's meson.build asks for.
           python3 -m pip install --user --break-system-packages meson mako packaging pyyaml
-          PATH="$HOME/.local/bin:$PATH" scripts/build-gpu.sh driver
+          PANVK="$PANVK" PANVK_NOTICES="$PANVK_NOTICES" PATH="$HOME/.local/bin:$PATH" scripts/build-gpu.sh driver
       - uses: actions/cache/save@v6
         if: github.event_name != 'pull_request' && steps.driver.outputs.cache-hit != 'true'
         with:
