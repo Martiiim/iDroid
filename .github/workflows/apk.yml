@@ -53,7 +53,7 @@ env:
   RVG_COMMITTED_METALLIBS: 1
   NDK_VERSION: 29.0.14206865
   XCODE_VERSION: "27.2"
-  PANVK_VERSION: v1.3.0
+  PANVK_VERSION: v2.0.0
 
 jobs:
   ios-kept:
@@ -287,7 +287,7 @@ jobs:
       - name: GPU host
         run: scripts/build-gpu.sh host
 
-      - name: Download PanVK v1.3.0 for Mali-G52 / Bifrost
+      - name: Download faux123 universal PanVK v2.0.0 (Mali-G52 benchmarked)
         run: |
           set -euo pipefail
           sh scripts/fetch-panvk.sh
