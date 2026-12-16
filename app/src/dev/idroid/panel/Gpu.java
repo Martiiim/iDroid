@@ -344,14 +344,19 @@ final class Gpu {
         List<Driver> available = new ArrayList<>();
         available.add(Driver.SYSTEM);
         if (hasDriver(c, Driver.TURNIP)) available.add(Driver.TURNIP);
-        if (hasDriver(c, Driver.PANVK)) available.add(Driver.PANVK);
+        // Keep PanVK opt-in, as in the earlier Mali-G52 setup. Merely bundling it must
+        // not make every boot probe it: create files/gpu-panvk to try it first.
+        boolean optInPanvk = hasDriver(c, Driver.PANVK) && home != null
+                && new File(home, "gpu-panvk").isFile();
         DriverMode pref = DriverMode.current(c);
         if (pref == DriverMode.TURNIP && available.contains(Driver.TURNIP)) {
             available.remove(Driver.TURNIP);
             available.add(0, Driver.TURNIP);
+            if (optInPanvk) available.add(0, Driver.PANVK);
             return available;
         }
         if (pref == DriverMode.SYSTEM) {
+            if (optInPanvk) available.add(0, Driver.PANVK);
             return available;
         }
         String currentStamp = stamp(c);
@@ -370,6 +375,7 @@ final class Gpu {
                 }
             }
         }
+        if (optInPanvk) available.add(0, Driver.PANVK);
         return available;
     }
 
@@ -400,8 +406,6 @@ final class Gpu {
         if (drv == Driver.PANVK) {
             Collections.addAll(o,
                     "--env", "IDROID_VULKAN_DRIVER_NAME=" + PANVK,
-                    "--env", "PAN_I_WANT_A_BROKEN_VULKAN_DRIVER=1",
-                    "--env", "MESA_VK_ENABLE_SUBMIT_THREAD=1",
                     "--driver", libs);
         } else {
             Collections.addAll(o, "--env", "IDROID_VULKAN_DRIVER_NAME=" + TURNIP);
