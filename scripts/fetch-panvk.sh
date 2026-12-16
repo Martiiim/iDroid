@@ -19,11 +19,11 @@ command -v curl >/dev/null || { echo "fetch-panvk: curl is required" >&2; exit 1
 command -v unzip >/dev/null || { echo "fetch-panvk: unzip is required" >&2; exit 1; }
 if command -v sha256sum >/dev/null; then
     verify_sha() {
-        printf '%s  %s\\n' "$1" "$2" | sha256sum -c -
+        printf '%s  %s\n' "$1" "$2" | sha256sum -c -
     }
 elif command -v shasum >/dev/null; then
     verify_sha() {
-        printf '%s  %s\\n' "$1" "$2" | shasum -a 256 -c -
+        printf '%s  %s\n' "$1" "$2" | shasum -a 256 -c -
     }
 else
     echo "fetch-panvk: sha256sum or shasum is required" >&2
