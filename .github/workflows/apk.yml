@@ -208,18 +208,6 @@ jobs:
       - name: GPU sources
         if: steps.gpu-dist.outputs.cache-hit != 'true'
         run: |
-          # A kept working copy is the source of truth for its patch commits. Regenerate the
-          # metal2vulkan patch files from it before applying them to a fresh checkout; this
-          # repairs any hand-edited patch file without weakening gpu-sources.sh's integrity check.
-          if [ -d work/src/metal2vulkan/.git ]; then
-            if scripts/gpu-sources.sh save metal2vulkan; then
-              echo "Regenerated metal2vulkan patch series from the cached working copy:"
-              cat gpu/patches/metal2vulkan/series
-              for f in gpu/patches/metal2vulkan/*non-coherent*.patch; do [ -f "$f" ] && cat "$f"; done
-            else
-              echo "Cached metal2vulkan working copy could not be saved; continuing with the committed series."
-            fi
-          fi
           # Working copies kept from another pin or other patches (restore-keys) get the patches
           # applied anew in place, which leaves the files no patch changed their times. One that
           # cannot be (kept from before the patches were a series, or a patch that does not
@@ -243,27 +231,6 @@ jobs:
             find work/src/reims-vgpu work/src/metal2vulkan -mindepth 1 -maxdepth 1 ! -name target -exec rm -rf {} +
             scripts/gpu-sources.sh reims-vgpu metal2vulkan
           fi
-          # Record the PanVK driver ID in the non-coherent host-import path as a
-          # separate source commit, then regenerate its patch file from that commit.
-          python3 - <<'PY'
-          from pathlib import Path
-
-          path = Path("work/src/metal2vulkan/crates/metal2vulkan-runtime/src/device.rs")
-          source = path.read_text()
-          old = "                && vulkan12.driver_id == vk::DriverId::ARM_PROPRIETARY;"
-          new = """                && matches!(
-                    vulkan12.driver_id,
-                    vk::DriverId::ARM_PROPRIETARY | vk::DriverId::MESA_PANVK
-                );"""
-          if source.count(old) != 1:
-              raise SystemExit(f"expected one ARM-only driver check, found {source.count(old)}")
-          path.write_text(source.replace(old, new))
-          PY
-          git -C work/src/metal2vulkan add crates/metal2vulkan-runtime/src/device.rs
-          git -C work/src/metal2vulkan -c user.name="Martim Baptista" -c user.email="116751609+Martiiim@users.noreply.github.com" commit -m "gpu: allow PanVK for non-coherent host-pointer imports"
-          scripts/gpu-sources.sh save metal2vulkan
-          echo "Generated PanVK source patch:"
-          for f in gpu/patches/metal2vulkan/*[Pp]an[Vv][Kk]*.patch; do [ -f "$f" ] && cat "$f"; done || true
           cd work/src/reims-vgpu
           rustup toolchain install   # the one its rust-toolchain.toml names
           rustup target add aarch64-linux-android
