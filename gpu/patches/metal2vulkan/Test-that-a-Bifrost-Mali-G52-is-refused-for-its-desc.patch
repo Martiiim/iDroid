@@ -1,0 +1,116 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: iDroid GPU Integration <idroid@localhost>
+Date: Fri, 18 Dec 2026 22:15:09 +0000
+Subject: [PATCH] Test that a Bifrost Mali-G52 is refused for its descriptor
+ model alone
+
+The floor refuses a Mali-G52 on PanVK (Bifrost, architecture v7) for the
+descriptor indexing its heap arrays take: runtimeDescriptorArray, partially
+bound, update unused while pending, update after bind, non-uniform indexing,
+and the update-after-bind limits, which the hardware holds at 256 sampled
+images, 128 samplers and 21 storage images a stage.
+
+Pin that down before the bounded descriptor fallback changes it: with the
+small floor's two concessions the device lacks nothing else. No behaviour
+changes.
+---
+ .../metal2vulkan-runtime/src/tests/floor.rs   | 87 +++++++++++++++++++
+ 1 file changed, 87 insertions(+)
+
+diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulkan-runtime/src/tests/floor.rs
+index 892b503254714c42b0ff1a30baa1d967ab6eb2db..8d00c91bec66e142c39b81798ec5d5c857ffebfc 100644
+--- a/crates/metal2vulkan-runtime/src/tests/floor.rs
++++ b/crates/metal2vulkan-runtime/src/tests/floor.rs
+@@ -508,6 +508,93 @@ fn the_small_floor_takes_a_mali_g52_with_workgroups_of_384() {
+     );
+ }
+
++/// A Mali-G52 on Bifrost (PanVK, architecture v7) as the device reports it: the G52 of
++/// [`under_the_floor_as_a_g52`], without the descriptor indexing the floor's heap arrays take
++/// (`runtimeDescriptorArray`, partially bound, update unused while pending, update after bind,
++/// non-uniform indexing and the texel-buffer dynamic indexing), and with the descriptor limits
++/// of the hardware: 256 sampled images, 128 samplers and 21 storage images a stage.
++fn bifrost_g52_without_descriptor_indexing() -> Queried {
++    let mut device = under_the_floor_as_a_g52();
++    let features = &mut device.features.vulkan12;
++    features.runtime_descriptor_array = vk::FALSE;
++    features.descriptor_binding_partially_bound = vk::FALSE;
++    features.descriptor_binding_update_unused_while_pending = vk::FALSE;
++    features.descriptor_binding_sampled_image_update_after_bind = vk::FALSE;
++    features.descriptor_binding_storage_image_update_after_bind = vk::FALSE;
++    features.descriptor_binding_uniform_texel_buffer_update_after_bind = vk::FALSE;
++    features.descriptor_binding_storage_texel_buffer_update_after_bind = vk::FALSE;
++    features.shader_sampled_image_array_non_uniform_indexing = vk::FALSE;
++    features.shader_storage_image_array_non_uniform_indexing = vk::FALSE;
++    features.shader_uniform_texel_buffer_array_dynamic_indexing = vk::FALSE;
++    features.shader_storage_texel_buffer_array_dynamic_indexing = vk::FALSE;
++    features.shader_uniform_texel_buffer_array_non_uniform_indexing = vk::FALSE;
++    features.shader_storage_texel_buffer_array_non_uniform_indexing = vk::FALSE;
++    let limits = &mut device.vulkan12;
++    limits.max_per_stage_descriptor_update_after_bind_sampled_images = 256;
++    limits.max_descriptor_set_update_after_bind_sampled_images = 1536;
++    limits.max_per_stage_descriptor_update_after_bind_storage_images = 21;
++    limits.max_descriptor_set_update_after_bind_storage_images = 126;
++    limits.max_per_stage_descriptor_update_after_bind_samplers = 128;
++    limits.max_descriptor_set_update_after_bind_samplers = 768;
++    limits.max_per_stage_update_after_bind_resources = 570;
++    limits.max_update_after_bind_descriptors_in_all_pools = 4096;
++    device.limits.max_sampler_allocation_count = u32::MAX;
++    device
++}
++
++/// The baseline of the bounded descriptor fallback: the floor refuses the Bifrost G52 for its
++/// descriptor model alone, with or without the small floor. Everything else the floor asks of
++/// it (the 384-thread compute limits and `shaderOutputLayer` aside, which the small floor
++/// takes) it has, so no other change is owed to it.
++#[test]
++fn a_bifrost_g52_is_refused_for_its_descriptor_model_alone() {
++    let device = bifrost_g52_without_descriptor_indexing();
++    for small in [false, true] {
++        let below = crate::floor::decide_under(&device, small).expect_err("under the floor");
++        let named: Vec<String> = below.missing.iter().map(|m| format!("{m:?}")).collect();
++        for feature in [
++            "runtimeDescriptorArray",
++            "descriptorBindingPartiallyBound",
++            "descriptorBindingUpdateUnusedWhilePending",
++            "descriptorBindingSampledImageUpdateAfterBind",
++            "descriptorBindingStorageImageUpdateAfterBind",
++            "shaderSampledImageArrayNonUniformIndexing",
++            "shaderStorageImageArrayNonUniformIndexing",
++        ] {
++            assert!(
++                named.iter().any(|m| m.contains(feature)),
++                "{feature} is not named: {named:?}"
++            );
++        }
++        for limit in [
++            "maxPerStageDescriptorUpdateAfterBindSampledImages",
++            "maxDescriptorSetUpdateAfterBindSampledImages",
++            "maxPerStageDescriptorUpdateAfterBindStorageImages",
++            "maxPerStageDescriptorUpdateAfterBindSamplers",
++            "maxPerStageUpdateAfterBindResources",
++        ] {
++            assert!(
++                named.iter().any(|m| m.contains(limit)),
++                "{limit} is not named: {named:?}"
++            );
++        }
++        let descriptor_model = |m: &String| {
++            ["escriptor", "UpdateAfterBind", "TexelBuffer", "NonUniform"]
++                .iter()
++                .any(|word| m.contains(word))
++        };
++        // Under the small floor the layer output and the 384-thread compute limits are no
++        // longer named, and nothing else is: only the descriptor model remains.
++        let others: Vec<&String> = named.iter().filter(|m| !descriptor_model(m)).collect();
++        if small {
++            assert!(
++                others.is_empty(),
++                "named besides the descriptor model: {others:?}"
++            );
++        }
++    }
++}
+
+--
+2.43.0
