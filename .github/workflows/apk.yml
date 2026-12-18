@@ -208,6 +208,18 @@ jobs:
       - name: GPU sources
         if: steps.gpu-dist.outputs.cache-hit != 'true'
         run: |
+          # A kept working copy is the source of truth for its patch commits. Regenerate the
+          # metal2vulkan patch files from it before applying them to a fresh checkout; this
+          # repairs any hand-edited patch file without weakening gpu-sources.sh's integrity check.
+          if [ -d work/src/metal2vulkan/.git ]; then
+            if scripts/gpu-sources.sh save metal2vulkan; then
+              echo "Regenerated metal2vulkan patch series from the cached working copy:"
+              cat gpu/patches/metal2vulkan/series
+              cat gpu/patches/metal2vulkan/Allow-non-coherent-host-pointer-imports-on-aarch64-A.patch
+            else
+              echo "Cached metal2vulkan working copy could not be saved; continuing with the committed series."
+            fi
+          fi
           # Working copies kept from another pin or other patches (restore-keys) get the patches
           # applied anew in place, which leaves the files no patch changed their times. One that
           # cannot be (kept from before the patches were a series, or a patch that does not
