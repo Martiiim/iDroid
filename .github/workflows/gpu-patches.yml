@@ -12,7 +12,7 @@ name: GPU patches
 
 on:
   push:
-    branches: [main, 'ci/**']
+    branches: [main, 'ci/**', 'work/**']
     paths:
       - 'gpu/patches/**'
       - 'gpu/sources.lock'
@@ -76,6 +76,13 @@ jobs:
             export IDROID_GPU_PATCH_BASE=HEAD^1
           fi
           scripts/test-gpu-patches.sh commits
+      - name: Floor tests run
+        if: matrix.repo == 'metal2vulkan'
+        run: |
+          # The device-profile tests of the runtime's floor, which cargo check above only builds.
+          cd build/gpu-patches/metal2vulkan
+          CARGO_TARGET_DIR="$GITHUB_WORKSPACE/build/gpu-patches/target-metal2vulkan" \
+            cargo test -q -p metal2vulkan-runtime --lib -- tests::floor
       - uses: actions/cache/save@v6
         if: github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
         with:
