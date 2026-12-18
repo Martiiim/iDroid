@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: iDroid GPU Integration <idroid@localhost>
 Date: Fri, 18 Dec 2026 08:00:00 +0000
-Subject: [PATCH] gpu: accept the Mali-G52's 384-thread compute limit
+Subject: [PATCH] Mali-G52 small floor 384 compute
 
 The Mali-G52 reports 384 maximum compute invocations and 384 along the
 first two workgroup axes. Keep the small floor's other requirements
