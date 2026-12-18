@@ -305,6 +305,7 @@ apply() {
                 echo "  again, or do this in a working copy that had the patches applied before the pin changed"
             fi
             return 1
+            fi
         fi
     fi
     # The commits must read as the patches they were made from. They do not where git am left
