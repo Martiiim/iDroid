@@ -146,7 +146,7 @@ index 89564c133a1306fc4374da12deb6aed5d71c4074..f5e2f878d46a57351402d399c655838c
          }
          let base = memory.base();
 diff --git a/crates/metal2vulkan-runtime/src/device.rs b/crates/metal2vulkan-runtime/src/device.rs
-index aa1eae0772b5272349dac25e23d903d0075f7f54..6fa344bce6872fe45801cb8f74c5cb8a420dc2a4 100644
+index aa1eae0772b5272349dac25e23d903d0075f7f54..e5c370722fe73697c8a758ef2e4416f54e6b6fa2 100644
 --- a/crates/metal2vulkan-runtime/src/device.rs
 +++ b/crates/metal2vulkan-runtime/src/device.rs
 @@ -1006,6 +1006,7 @@ impl Device {
