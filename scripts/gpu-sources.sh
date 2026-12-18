@@ -280,7 +280,19 @@ apply() {
         # and one that does not leaves its conflict in the files.
         if ! plain -C "$dir" am -q -3 --keep-cr --committer-date-is-author-date \
             --whitespace=nowarn -- "${patches[@]}"; then
-            echo "$name: a patch of gpu/patches/$name does not apply to ${rev:0:7} (above). In $dir:"
+            # A patch can be valid and apply by its context while its recorded preimage blobs
+            # are absent from this shallow clone. In that case git am -3 cannot build its fake
+            # ancestor and reports a corrupt patch. Retry the whole series without three-way;
+            # this still requires every hunk to apply, and does not invent a conflict resolution.
+            if [ -d "$dir/.git/rebase-apply" ] && [ -z "$(git -C "$dir" diff --name-only --diff-filter=U)" ]; then
+                git -C "$dir" am --abort || return 1
+                if plain -C "$dir" am -q --no-3way --keep-cr --committer-date-is-author-date \
+                    --whitespace=nowarn -- "${patches[@]}"; then
+                    :
+                fi
+            fi
+            if [ -d "$dir/.git/rebase-apply" ] || [ -n "$(git -C "$dir" diff --name-only --diff-filter=U)" ]; then
+                echo "$name: a patch of gpu/patches/$name does not apply to ${rev:0:7} (above). In $dir:"
             if [ -n "$(git -C "$dir" diff --name-only --diff-filter=U)" ]; then
                 echo "  resolve it and git am --continue, until the series is through; then gpu-sources.sh save"
             else
