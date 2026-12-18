@@ -8,10 +8,10 @@ Subject: [PATCH] gpu: allow PanVK for non-coherent host-pointer imports
  1 file changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/crates/metal2vulkan-runtime/src/device.rs b/crates/metal2vulkan-runtime/src/device.rs
-index 9e3da3ef894d521b1acac65e564edf9dae2107ef..da825baa052bcebe2aa9d4c4f26e1ef8a5d4ac59 100644
+index e5c370722fe73697c8a758ef2e4416f54e6b6fa2..aed6396c732569ba4af8a4f5e8e1407dbb6b2c9c 100644
 --- a/crates/metal2vulkan-runtime/src/device.rs
 +++ b/crates/metal2vulkan-runtime/src/device.rs
-@@ -1131,7 +1131,10 @@ impl Device {
+@@ -1102,7 +1102,10 @@ impl Device {
          imports.non_coherent_host_import =
              cfg!(all(target_os = "android", target_arch = "aarch64"))
                  && coherence.is_some()
