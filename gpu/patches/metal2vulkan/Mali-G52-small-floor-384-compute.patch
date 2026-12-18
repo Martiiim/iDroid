@@ -16,9 +16,10 @@ hardware limit; this does not advertise a larger Vulkan capability.
  2 files changed, 11 insertions(+), 13 deletions(-)
 
 diff --git a/crates/metal2vulkan-runtime/src/floor.rs b/crates/metal2vulkan-runtime/src/floor.rs
+index 0000000000000000000000000000000000000000..0000000000000000000000000000000000000000 100644
 --- a/crates/metal2vulkan-runtime/src/floor.rs
 +++ b/crates/metal2vulkan-runtime/src/floor.rs
-@@ -887,7 +887,7 @@
+@@ -888,7 +888,7 @@
  
  /// A compute workgroup's threads, in all and along each of the first two axes, under the
  /// small floor ([`small`]).
@@ -28,6 +29,7 @@ diff --git a/crates/metal2vulkan-runtime/src/floor.rs b/crates/metal2vulkan-runt
  /// The one feature of [`REQUIRED`] that the small floor ([`small`]) does without, by its
  /// Vulkan name: enabled where the device reports it, as ever.
 diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulkan-runtime/src/tests/floor.rs
+index 0000000000000000000000000000000000000000..0000000000000000000000000000000000000000 100644
 --- a/crates/metal2vulkan-runtime/src/tests/floor.rs
 +++ b/crates/metal2vulkan-runtime/src/tests/floor.rs
 @@ -479,19 +479,18 @@
@@ -56,7 +58,7 @@ diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulka
      let below = crate::floor::decide_under(&device, false).expect_err("under the floor");
      let named: Vec<String> = below.missing.iter().map(|m| format!("{m:?}")).collect();
      assert_eq!(named.len(), 4, "{named:?}");
-@@ -510,11 +510,11 @@
+@@ -514,11 +514,11 @@
      let capabilities =
          crate::floor::decide_under(&at_the_floor(), true).unwrap_or_else(|below| panic!("{below}"));
      assert_eq!(capabilities.features.vulkan12.shader_output_layer, vk::TRUE);
