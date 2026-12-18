@@ -195,8 +195,10 @@ jobs:
             ~/.cargo/git
             work/src/reims-vgpu
             work/src/metal2vulkan
-          key: gpu-linux-${{ hashFiles('gpu/sources.lock', 'gpu/patches/reims-vgpu/**', 'gpu/patches/metal2vulkan/**') }}
-          restore-keys: gpu-linux-
+          # Never restore an older source checkout: it can carry a different applied patch
+          # history even when the new patch manifest is valid. Cargo's registry/git caches
+          # remain reusable through the exact-key cache; a miss makes a clean source checkout.
+          key: gpu-linux-v2-${{ hashFiles('gpu/sources.lock', 'gpu/patches/reims-vgpu/**', 'gpu/patches/metal2vulkan/**') }}
 
       # Turnip and PanVK, plus the Vulkan shim. The cache key includes the PanVK release.
       - uses: actions/cache/restore@v6
