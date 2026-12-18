@@ -4,10 +4,9 @@ Date: Fri, 11 Dec 2026 01:16:54 -0800
 Subject: [PATCH] A small floor for a guest that draws with less
  (M2V_SMALL_FLOOR)
 
-A Mali-G78 is under the floor by two things alone: shaderOutputLayer, and compute workgroups of
-512 threads, not 1024. A phone's system needs more of such a device, so the floor stays where
-it is; a host whose guest is a small system (a watch's) sets M2V_SMALL_FLOOR, which leaves
-those two out.
+The Mali-G52 reports 384 compute invocations and 384 as the maximum extent on its first
+two axes. This lowers only the small floor's compute requirement to those reported limits;
+kernels that require more workgroup threads must still be safely split or refused.
 
 iDroid: 4d6d72d (#346)
 Upstream-Status: Pending
@@ -30,7 +29,7 @@ index c6a6eb675ed5373b7c2b818358e09028a7b19cb3..e1afcfc4a438c8d543bdcc1b3d6b94d5
  
 +/// The small floor: what a host asks for (`M2V_SMALL_FLOOR` set in its environment) whose
 +/// guest is a small system, a watch's, which draws with far less of Metal than a phone's. It
-+/// takes a device the floor refuses for two things alone, as ARM's Mali-G78 is:
++/// keeps the existing small-system feature relaxation and adds a 384-thread compute limit for Mali-G52:
 +/// `shaderOutputLayer` unreported ([`SMALL_WITHOUT`]: left off there, and a function that
 +/// writes `Layer` is then refused by the translator), and compute workgroups of
 +/// [`SMALL_WORKGROUP`] threads, not Metal's 1024 (the translator caps a kernel's threadgroup by
@@ -44,7 +43,7 @@ index c6a6eb675ed5373b7c2b818358e09028a7b19cb3..e1afcfc4a438c8d543bdcc1b3d6b94d5
 +
 +/// A compute workgroup's threads, in all and along each of the first two axes, under the
 +/// small floor ([`small`]).
-+pub(crate) const SMALL_WORKGROUP: u32 = 512;
++pub(crate) const SMALL_WORKGROUP: u32 = 384;
 +
 +/// The one feature of [`REQUIRED`] that the small floor ([`small`]) does without, by its
 +/// Vulkan name: enabled where the device reports it, as ever.
@@ -94,19 +93,19 @@ index 5c838e34a284dbe6887ddac41b49744e12456f68..7f7c73c3064dd69366f15e865fb3a9e2
      );
  }
  
-+/// A device as ARM's Mali-G78 is: at the floor but for `shaderOutputLayer` and compute
-+/// workgroups of 512 threads.
-+fn under_the_floor_as_a_g78() -> Queried {
++/// A device as Mali-G52 is: at the floor but for `shaderOutputLayer` and compute
++/// workgroups of 384 threads.
++fn under_the_floor_as_a_g52() -> Queried {
 +    let mut device = at_the_floor();
 +    device.features.vulkan12.shader_output_layer = vk::FALSE;
-+    device.limits.max_compute_work_group_invocations = 512;
-+    device.limits.max_compute_work_group_size = [512, 512, 512];
++    device.limits.max_compute_work_group_invocations = 384;
++    device.limits.max_compute_work_group_size = [384, 384, 64];
 +    device
 +}
 +
 +#[test]
-+fn the_small_floor_takes_a_device_without_the_layer_output_and_with_workgroups_of_512() {
-+    let device = under_the_floor_as_a_g78();
++fn the_small_floor_takes_a_device_without_the_layer_output_and_with_workgroups_of_384() {
++    let device = under_the_floor_as_a_g52();
 +    let below = crate::floor::decide_under(&device, false).expect_err("under the floor");
 +    let named: Vec<String> = below.missing.iter().map(|m| format!("{m:?}")).collect();
 +    assert_eq!(named.len(), 4, "{named:?}");
@@ -123,11 +122,11 @@ index 5c838e34a284dbe6887ddac41b49744e12456f68..7f7c73c3064dd69366f15e865fb3a9e2
 +    let capabilities = crate::floor::decide_under(&at_the_floor(), true)
 +        .unwrap_or_else(|below| panic!("{below}"));
 +    assert_eq!(capabilities.features.vulkan12.shader_output_layer, vk::TRUE);
-+    // Workgroups under 512 are under it too, and so is everything else the floor asks for.
-+    let mut device = under_the_floor_as_a_g78();
-+    device.limits.max_compute_work_group_invocations = 511;
++    // Workgroups under 384 are under it too, and so is everything else the floor asks for.
++    let mut device = under_the_floor_as_a_g52();
++    device.limits.max_compute_work_group_invocations = 383;
 +    assert!(crate::floor::decide_under(&device, true).is_err());
-+    let mut device = under_the_floor_as_a_g78();
++    let mut device = under_the_floor_as_a_g52();
 +    device.features.core.shader_int64 = vk::FALSE;
 +    assert!(crate::floor::decide_under(&device, true).is_err());
 +}
