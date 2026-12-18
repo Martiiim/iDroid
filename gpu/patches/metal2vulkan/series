@@ -47,3 +47,4 @@ Allow-unordered-in-place-shader-blends-on-RGB10A8_2P.patch
 A-nearest-pixel-sampler-s-run-time-offset-moves-its-.patch
 A-declared-heap-that-no-command-reaches-by-address-i.patch
 Mali-G52-small-floor-384-compute.patch
+Test-that-a-Bifrost-Mali-G52-is-refused-for-its-desc.patch
