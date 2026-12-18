@@ -282,6 +282,14 @@ apply() {
         if ! plain -C "$dir" am -q --no-3way --keep-cr --committer-date-is-author-date \
             --whitespace=nowarn -- "${patches[@]}"; then
             echo "$name: a patch of gpu/patches/$name does not apply to ${rev:0:7} (above). In $dir:"
+            if [ -f "$dir/crates/metal2vulkan-runtime/src/tests/floor.rs" ]; then
+                echo "  tests/floor.rs context after the preceding patches:"
+                nl -ba "$dir/crates/metal2vulkan-runtime/src/tests/floor.rs" | sed -n '465,535p'
+            fi
+            if [ -f "$dir/crates/metal2vulkan-runtime/src/floor.rs" ]; then
+                echo "  floor.rs context after the preceding patches:"
+                nl -ba "$dir/crates/metal2vulkan-runtime/src/floor.rs" | sed -n '880,905p'
+            fi
             if [ -n "$(git -C "$dir" diff --name-only --diff-filter=U)" ]; then
                 echo "  resolve it and git am --continue, until the series is through; then gpu-sources.sh save"
             else
