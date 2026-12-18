@@ -243,6 +243,27 @@ jobs:
             find work/src/reims-vgpu work/src/metal2vulkan -mindepth 1 -maxdepth 1 ! -name target -exec rm -rf {} +
             scripts/gpu-sources.sh reims-vgpu metal2vulkan
           fi
+          # Record the PanVK driver ID in the non-coherent host-import path as a
+          # separate source commit, then regenerate its patch file from that commit.
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("work/src/metal2vulkan/crates/metal2vulkan-runtime/src/device.rs")
+          source = path.read_text()
+          old = "                && vulkan12.driver_id == vk::DriverId::ARM_PROPRIETARY;"
+          new = """                && matches!(
+                    vulkan12.driver_id,
+                    vk::DriverId::ARM_PROPRIETARY | vk::DriverId::MESA_PANVK
+                );"""
+          if source.count(old) != 1:
+              raise SystemExit(f"expected one ARM-only driver check, found {source.count(old)}")
+          path.write_text(source.replace(old, new))
+          PY
+          git -C work/src/metal2vulkan add crates/metal2vulkan-runtime/src/device.rs
+          git -C work/src/metal2vulkan -c user.name="Martim Baptista" -c user.email="116751609+Martiiim@users.noreply.github.com" commit -m "gpu: allow PanVK for non-coherent host-pointer imports"
+          scripts/gpu-sources.sh save metal2vulkan
+          echo "Generated PanVK source patch:"
+          for f in gpu/patches/metal2vulkan/*PanVK*.patch; do [ -f "$f" ] && cat "$f"; done
           cd work/src/reims-vgpu
           rustup toolchain install   # the one its rust-toolchain.toml names
           rustup target add aarch64-linux-android
