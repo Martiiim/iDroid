@@ -263,7 +263,7 @@ jobs:
           git -C work/src/metal2vulkan -c user.name="Martim Baptista" -c user.email="116751609+Martiiim@users.noreply.github.com" commit -m "gpu: allow PanVK for non-coherent host-pointer imports"
           scripts/gpu-sources.sh save metal2vulkan
           echo "Generated PanVK source patch:"
-          for f in gpu/patches/metal2vulkan/*PanVK*.patch; do [ -f "$f" ] && cat "$f"; done
+          for f in gpu/patches/metal2vulkan/*[Pp]an[Vv][Kk]*.patch; do [ -f "$f" ] && cat "$f"; done || true
           cd work/src/reims-vgpu
           rustup toolchain install   # the one its rust-toolchain.toml names
           rustup target add aarch64-linux-android
