@@ -8,14 +8,14 @@ ARM's proprietary Mali driver. PanVK is the selected Bifrost Vulkan backend
 for the Mali-G52 integration.
 
 ---
- crates/metal2vulkan-runtime/src/device.rs | 4 +++-
- 1 file changed, 3 insertions(+), 1 deletion(-)
+ crates/metal2vulkan-runtime/src/device.rs | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/crates/metal2vulkan-runtime/src/device.rs b/crates/metal2vulkan-runtime/src/device.rs
 index 6fa344bce6872fe45801cb8f74c5cb8a420dc2a4..e5c370722fe73697c8a758ef2e4416f54e6b6fa2 100644
 --- a/crates/metal2vulkan-runtime/src/device.rs
 +++ b/crates/metal2vulkan-runtime/src/device.rs
-@@ -1102,7 +1102,9 @@ impl Device {
+@@ -1102,7 +1102,10 @@ impl Device {
          imports.non_coherent_host_import =
              cfg!(all(target_os = "android", target_arch = "aarch64"))
                  && coherence.is_some()
