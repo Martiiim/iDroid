@@ -228,7 +228,16 @@ jobs:
               git -C $d status --short | head -20
               git -C $d log --oneline -30 | cat || true
             done
-            find work/src/reims-vgpu work/src/metal2vulkan -mindepth 1 -maxdepth 1 ! -name target -exec rm -rf {} +
+            # Restore-keys can leave a source tree behind a symlink. Preserve only Cargo's
+            # target cache, remove each working copy itself, then let gpu-sources.sh clone clean.
+            for d in work/src/reims-vgpu work/src/metal2vulkan; do
+              saved="$RUNNER_TEMP/gpu-target-$(basename "$d")"
+              rm -rf "$saved"
+              if [ -d "$d/target" ]; then mv "$d/target" "$saved"; fi
+              rm -rf "$d"
+              mkdir -p "$d"
+              if [ -d "$saved" ]; then mv "$saved" "$d/target"; fi
+            done
             scripts/gpu-sources.sh reims-vgpu metal2vulkan
           fi
           cd work/src/reims-vgpu
