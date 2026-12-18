@@ -175,7 +175,7 @@ index aa1eae0772b5272349dac25e23d903d0075f7f54..e5c370722fe73697c8a758ef2e4416f5
          // SAFETY: as above.
          let exports = unsafe { Exports::new(vk_instance, raw, &device, &capabilities.extensions) };
          let fault = (capabilities
-@@ -1090,6 +1094,18 @@ impl Device {
+@@ -1090,6 +1094,15 @@ impl Device {
              max_framebuffer: [limits.max_framebuffer_width, limits.max_framebuffer_height],
              max_vertex_stride: limits.max_vertex_input_binding_stride,
          };
@@ -188,9 +188,6 @@ index aa1eae0772b5272349dac25e23d903d0075f7f54..e5c370722fe73697c8a758ef2e4416f5
 +            cfg!(all(target_os = "android", target_arch = "aarch64"))
 +                && coherence.is_some()
 +                && matches!(
-+                    vulkan12.driver_id,
-+                    vk::DriverId::ARM_PROPRIETARY | vk::DriverId::MESA_PANVK
-+                );
          let resolve_modes = ResolveModes {
              depth: vulkan12.supported_depth_resolve_modes,
              stencil: vulkan12.supported_stencil_resolve_modes,
