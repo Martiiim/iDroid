@@ -18,15 +18,22 @@ hardware limit; this does not advertise a larger Vulkan capability.
 diff --git a/crates/metal2vulkan-runtime/src/floor.rs b/crates/metal2vulkan-runtime/src/floor.rs
 --- a/crates/metal2vulkan-runtime/src/floor.rs
 +++ b/crates/metal2vulkan-runtime/src/floor.rs
-@@ -893,3 +893,3 @@
+@@ -887,7 +887,7 @@
+ 
  /// A compute workgroup's threads, in all and along each of the first two axes, under the
  /// small floor ([`small`]).
 -pub(crate) const SMALL_WORKGROUP: u32 = 512;
 +pub(crate) const SMALL_WORKGROUP: u32 = 384;
+ 
+ /// The one feature of [`REQUIRED`] that the small floor ([`small`]) does without, by its
+ /// Vulkan name: enabled where the device reports it, as ever.
 diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulkan-runtime/src/tests/floor.rs
 --- a/crates/metal2vulkan-runtime/src/tests/floor.rs
 +++ b/crates/metal2vulkan-runtime/src/tests/floor.rs
-@@ -482,16 +482,15 @@
+@@ -476,19 +476,18 @@
+      );
+  }
+ 
 -/// A device as ARM's Mali-G78 is: at the floor but for `shaderOutputLayer` and compute
 -/// workgroups of 512 threads.
 -fn under_the_floor_as_a_g78() -> Queried {
@@ -49,8 +56,10 @@ diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulka
      let below = crate::floor::decide_under(&device, false).expect_err("under the floor");
      let named: Vec<String> = below.missing.iter().map(|m| format!("{m:?}")).collect();
      assert_eq!(named.len(), 4, "{named:?}");
-@@ -511,13 +511,12 @@
- fn the_small_floor_enables_the_layer_output_where_reported_and_is_the_floor_otherwise() {
+diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulkan-runtime/src/tests/floor.rs
+--- a/crates/metal2vulkan-runtime/src/tests/floor.rs
++++ b/crates/metal2vulkan-runtime/src/tests/floor.rs
+@@ -510,11 +510,11 @@
      let capabilities =
          crate::floor::decide_under(&at_the_floor(), true).unwrap_or_else(|below| panic!("{below}"));
      assert_eq!(capabilities.features.vulkan12.shader_output_layer, vk::TRUE);
@@ -65,6 +74,5 @@ diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulka
 +    let mut device = under_the_floor_as_a_g52();
      device.features.core.shader_int64 = vk::FALSE;
      assert!(crate::floor::decide_under(&device, true).is_err());
- }
 -- 
 2.43.0
