@@ -31,8 +31,8 @@ diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulka
 --- a/crates/metal2vulkan-runtime/src/tests/floor.rs
 +++ b/crates/metal2vulkan-runtime/src/tests/floor.rs
 @@ -479,19 +479,18 @@
-      );
-  }
+     );
+ }
  
 -/// A device as ARM's Mali-G78 is: at the floor but for `shaderOutputLayer` and compute
 -/// workgroups of 512 threads.
