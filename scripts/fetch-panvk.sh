@@ -1,14 +1,14 @@
 #!/bin/sh
-# Fetch faux123's universal PanVK v2.0.0 build. FauxVkDB includes a Mali-G52 r1 MC2
-# benchmark for this exact package; it is not a guarantee of metal2vulkan compatibility.
+# Fetch the Android PanVK 1.3.0 build tested on Mali-G52 / MediaTek Bifrost devices.
 set -eu
 
-VERSION=v2.0.0
-ARCHIVE=panvk_faux123_universal_v2.0.0.adpkg.zip
-ARCHIVE_SHA256=8f22191c20683d75e83bcd975a9263e1d24467a8ae8cc29df7d6b946ef425f1b
-LIB_SHA256=31fdc15e5a8becd21e813bcd363eec4fcb50efc7f9df957149b696e72a6b15ba
-URL="https://github.com/faux123/panvk-faux123-driver-rg556/releases/download/$VERSION/$ARCHIVE"
-LICENSE_URL="https://raw.githubusercontent.com/faux123/panvk-faux123-driver-rg556/v2.0.0/LICENSE"
+VERSION=v1.3.0
+ARCHIVE=panvk-g76-kirin990-1.3.0.zip
+ARCHIVE_SHA256=cabffbe5d33c40dca073f288ba7310fe478d9a5bd6a91f30051b2241c12e2c60
+LIB_SHA256=8faa376d5790f091ee2a855ba2e76ae41f24a52571e4259dac3304f5b42f04c4
+URL="https://github.com/soulexit/panvk-kirin990/releases/download/$VERSION/$ARCHIVE"
+PANVK_RAW=https://raw.githubusercontent.com/soulexit/panvk-kirin990/a59668e807fa71e9a9198f0dd7ec800f22544c60
+ZENITH_RAW=https://raw.githubusercontent.com/zenithblue-oss/panvk-kbase-android/917b9b3b5ff62d7f17303c13fa9cc924c0f308a3
 OUT=build/gpu/panvk
 TMP="$OUT/download"
 
@@ -17,7 +17,6 @@ trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 
 command -v curl >/dev/null || { echo "fetch-panvk: curl is required" >&2; exit 1; }
 command -v unzip >/dev/null || { echo "fetch-panvk: unzip is required" >&2; exit 1; }
-
 if command -v sha256sum >/dev/null; then
     verify_sha() {
         printf '%s  %s\n' "$1" "$2" | sha256sum -c -
@@ -31,45 +30,52 @@ else
     exit 1
 fi
 
-echo "Downloading faux123 PanVK $VERSION..."
+echo "Downloading PanVK $VERSION..."
 curl -fL --retry 3 "$URL" -o "$TMP/$ARCHIVE"
 verify_sha "$ARCHIVE_SHA256" "$TMP/$ARCHIVE"
 
 unzip -q "$TMP/$ARCHIVE" -d "$TMP/unpacked"
 LIB=$(find "$TMP/unpacked" -type f -name libvulkan_panfrost.so -print | sed -n '1p')
 [ -n "$LIB" ] && [ -s "$LIB" ] || {
-    echo "fetch-panvk: package has no libvulkan_panfrost.so" >&2
-    find "$TMP/unpacked" -maxdepth 3 -type f -print >&2
+    echo "fetch-panvk: archive has no libvulkan_panfrost.so" >&2
     exit 1
 }
 verify_sha "$LIB_SHA256" "$LIB"
 install -m 0644 "$LIB" "$OUT/libvulkan_panfrost.so"
 
-META=$(find "$TMP/unpacked" -type f -name meta.json -print | sed -n '1p')
-if [ -n "$META" ]; then
-    install -m 0644 "$META" "$OUT/meta.json"
-fi
-curl -fL --retry 3 "$LICENSE_URL" -o "$TMP/LICENSE"
+# Keep the source, license and third-party notices with the binary in the APK.
+curl -fL --retry 3 "$PANVK_RAW/NOTICE.md" -o "$TMP/panvk-NOTICE.md"
+curl -fL --retry 3 "$PANVK_RAW/LICENSE" -o "$TMP/panvk-LICENSE"
+curl -fL --retry 3 "$ZENITH_RAW/NOTICE.md" -o "$TMP/zenithblue-NOTICE.md"
+for name in GPL-2.0.txt Linux-syscall-note.txt MIT.txt README.md bcn_layer-MIT.txt; do
+    curl -fL --retry 3 "$ZENITH_RAW/LICENSES/$name" -o "$TMP/zenithblue-$name"
+done
 
 {
-    echo "faux123 universal PanVK $VERSION"
-    echo "Package SHA-256: $ARCHIVE_SHA256"
+    echo "PanVK G76 Kirin990 $VERSION"
+    echo "Archive SHA-256: $ARCHIVE_SHA256"
     echo "libvulkan_panfrost.so SHA-256: $LIB_SHA256"
-    echo "Release: https://github.com/faux123/panvk-faux123-driver-rg556/releases/tag/$VERSION"
-    echo "Mesa 26.3.0-devel commit 5a07217f; Android kbase patches v0.1.0-rc4 (5b87b74)."
-    echo "FauxVkDB includes a Mali-G52 r1 MC2 benchmark for this package."
+    echo "Source: soulexit/panvk-kirin990 v1.3.0 commit a59668e807fa71e9a9198f0dd7ec800f22544c60"
+    echo "Mesa a379b735aa859a628b6a88783d4eec07b22e061a; zenithblue-oss/panvk-kbase-android"
+    echo "commit 917b9b3b5ff62d7f17303c13fa9cc924c0f308a3; patches 0001-0069 (tree 077c47a5c8)."
     echo
-    echo "== faux123 LICENSE"
-    cat "$TMP/LICENSE"
+    echo "== soulexit/panvk-kirin990 NOTICE.md"
+    cat "$TMP/panvk-NOTICE.md"
+    echo
+    echo "== soulexit/panvk-kirin990 LICENSE"
+    cat "$TMP/panvk-LICENSE"
+    echo
+    echo "== zenithblue-oss/panvk-kbase-android NOTICE.md"
+    cat "$TMP/zenithblue-NOTICE.md"
+    for name in GPL-2.0.txt Linux-syscall-note.txt MIT.txt README.md bcn_layer-MIT.txt; do
+        echo
+        echo "== zenithblue LICENSES/$name"
+        cat "$TMP/zenithblue-$name"
+    done
     echo
     echo "== Mesa licensing"
-    echo "Mesa-derived code retains upstream copyright and license notices."
-    echo "See https://gitlab.freedesktop.org/mesa/mesa and docs/license.rst."
-    if [ -n "$META" ]; then
-        echo
-        echo "== package meta.json"
-        cat "$META"
-    fi
+    echo "Mesa-derived code retains its original licenses; see Mesa docs/license.rst"
+    echo "and LICENSES/ at commit a379b735 (https://gitlab.freedesktop.org/mesa/mesa)."
 } > "$OUT/NOTICE.txt"
 
-echo "faux123 PanVK $VERSION driver and notices ready in $OUT"
+echo "PanVK $VERSION driver and third-party notices ready in $OUT"
