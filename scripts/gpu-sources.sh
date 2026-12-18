@@ -157,7 +157,11 @@ same() {
     cmp -s "$tmp/same-a" "$tmp/same-b" || return 1
     while IFS= read -r f || [ -n "$f" ]; do
         [ -n "$f" ] || continue
-        cmp -s <(hunks < "$a/$f") <(hunks < "$b/$f") || return 1
+        if ! cmp -s <(hunks < "$a/$f") <(hunks < "$b/$f"); then
+            echo "gpu-sources.sh: patch $f has hunk headers that differ from the applied commit:"
+            diff -u <(hunks < "$a/$f") <(hunks < "$b/$f") || true
+            return 1
+        fi
     done < "$tmp/same-a"
     return 0
 }
