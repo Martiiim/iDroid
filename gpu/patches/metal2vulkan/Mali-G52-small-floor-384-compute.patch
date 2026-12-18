@@ -30,7 +30,7 @@ diff --git a/crates/metal2vulkan-runtime/src/floor.rs b/crates/metal2vulkan-runt
 diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulkan-runtime/src/tests/floor.rs
 --- a/crates/metal2vulkan-runtime/src/tests/floor.rs
 +++ b/crates/metal2vulkan-runtime/src/tests/floor.rs
-@@ -476,19 +476,18 @@
+@@ -479,19 +479,18 @@
       );
   }
  
