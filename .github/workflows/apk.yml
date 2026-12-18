@@ -248,16 +248,16 @@ jobs:
               scripts/gpu-sources.sh reims-vgpu metal2vulkan
             fi
           fi
+          cd work/src/reims-vgpu
+          rustup toolchain install   # the one its rust-toolchain.toml names
+          rustup target add aarch64-linux-android
+
       - name: Upload canonical metal2vulkan patch series
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: metal2vulkan-patches-${{ github.sha }}
           path: gpu/patches/metal2vulkan/
-
-          cd work/src/reims-vgpu
-          rustup toolchain install   # the one its rust-toolchain.toml names
-          rustup target add aarch64-linux-android
 
       - name: ikernel
         run: scripts/build.sh
