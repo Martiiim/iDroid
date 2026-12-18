@@ -100,6 +100,14 @@ Where the device's own driver is below the floor and the package carries Turnip
 hooks and `libidroid_vulkan.so`, which `build-apk.sh` packs as native libraries), the host
 is started again with `--driver` on the package's library directory, and Turnip draws:
 the Adreno 740's case ([docs/gpu/adreno-740-turnip.md](../docs/gpu/adreno-740-turnip.md)).
+
+For ARM Mali Bifrost/Valhall, the package carries PanVK-kbase v26.3.1
+(`scripts/fetch-panvk.sh`), a universal Android arm64 driver. Its v7J test build passed
+the descriptor-model and DXVK hard-requirement tests on a Mali-G52 r1 MC2. Select
+**Settings → GPU Driver → PanVK (experimental, Mali)** to try it. iDroid starts PanVK
+under the small floor and keeps the compositor on the CPU; this does not yet establish
+that every iOS Metal workload is stable. AUTO does not probe PanVK unless the
+`files/gpu-panvk` opt-in marker exists.
 `files/gpu-driver` keeps which driver the last host took a device with, tried first at
 the next boot while the package and the system are the same (an update of either tries the
 device's own driver first again). The `driver` part needs Meson, Python's mako, packaging and pyyaml, flex,
@@ -144,8 +152,9 @@ as in services-only mode.
 On Vulkan 1.1 and 1.2, the adapter implements the Vulkan 1.3 operations used by
 metal2vulkan through extensions or equivalent older commands. Device creation
 still checks features such as buffer device addresses, timeline semaphores
-and descriptor indexing, and the small floor still needs 512 invocations per
-compute workgroup. A version number alone cannot establish compatibility.
+and descriptor indexing. The Mali-G52 small floor uses 384 compute invocations,
+matching its reported limit; larger requested workgroups remain subject to
+runtime/driver checks. A version number alone cannot establish compatibility.
 
 ## The development boot
 
