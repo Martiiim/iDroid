@@ -276,36 +276,19 @@ apply() {
     fi
     git -C "$dir" update-ref refs/idroid/base HEAD || return 1
     if [ "${#patches[@]}" -gt 0 ]; then
-        # Three-way, from the blobs the patches name: a patch whose lines moved still applies,
-        # and one that does not leaves its conflict in the files.
-        if ! plain -C "$dir" am -q -3 --keep-cr --committer-date-is-author-date \
+        # The series is ordered against the pinned source plus every preceding patch. Apply each
+        # hunk by its context: an absent preimage blob in a shallow clone must not make an otherwise
+        # applicable patch fail while git tries to construct a three-way fake ancestor.
+        if ! plain -C "$dir" am -q --no-3way --keep-cr --committer-date-is-author-date \
             --whitespace=nowarn -- "${patches[@]}"; then
-            # A patch can be valid and apply by its context while its recorded preimage blobs
-            # are absent from this shallow clone. In that case git am -3 cannot build its fake
-            # ancestor and reports a corrupt patch. Retry the whole series without three-way;
-            # this still requires every hunk to apply, and does not invent a conflict resolution.
-            if [ -d "$dir/.git/rebase-apply" ] && [ -z "$(git -C "$dir" diff --name-only --diff-filter=U)" ]; then
-                git -C "$dir" am --abort || return 1
-                if plain -C "$dir" am -q --no-3way --keep-cr --committer-date-is-author-date \
-                    --whitespace=nowarn -- "${patches[@]}"; then
-                    :
-                fi
-            fi
-            if [ -d "$dir/.git/rebase-apply" ] || [ -n "$(git -C "$dir" diff --name-only --diff-filter=U)" ]; then
-                echo "$name: a patch of gpu/patches/$name does not apply to ${rev:0:7} (above). In $dir:"
+            echo "$name: a patch of gpu/patches/$name does not apply to ${rev:0:7} (above). In $dir:"
             if [ -n "$(git -C "$dir" diff --name-only --diff-filter=U)" ]; then
                 echo "  resolve it and git am --continue, until the series is through; then gpu-sources.sh save"
             else
-                # No three-way merge, so no conflict in the files: the files the patch names as
-                # the ones it was written against are not here (a clone made at this commit has
-                # this commit's alone), or the patch was edited by hand and names none that exist.
-                echo "  git could not merge it three-way: the files it was written against are not in this"
-                echo "  clone (or the patch was edited by hand). git am --abort, then either fetch the commit"
-                echo "  the patches were against (git fetch --depth 1 origin <the pin before>) and run this"
-                echo "  again, or do this in a working copy that had the patches applied before the pin changed"
+                echo "  at least one patch hunk does not match the source after the preceding patches"
+                echo "  git am --abort, then update the patch or its pinned source before retrying"
             fi
             return 1
-            fi
         fi
     fi
     # The commits must read as the patches they were made from. They do not where git am left
