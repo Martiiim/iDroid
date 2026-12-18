@@ -67,6 +67,7 @@ final class Gpu {
     enum DriverMode {
         AUTO(R.string.settings_gpu_driver_auto),
         TURNIP(R.string.settings_gpu_driver_turnip),
+        PANVK(R.string.settings_gpu_driver_panvk),
         SYSTEM(R.string.settings_gpu_driver_system);
 
         private static final String PREF = "gpu_driver_mode";
@@ -339,29 +340,31 @@ final class Gpu {
     }
 
     /**
-     * The device's own driver first, then bundled Turnip where present. PanVK is a
-     * deliberate Mali diagnostic override: it is only tried when files/gpu-panvk exists,
-     * and then goes first. A last-known-good system/Turnip choice otherwise goes first.
+     * The device's own driver first, then the selected bundled driver. PanVK is experimental
+     * and uses the small floor with app-only rendering; users can select it explicitly in
+     * Settings, or opt it in for AUTO with files/gpu-panvk.
      */
     private static List<Driver> drivers(Context c, File home) {
         List<Driver> available = new ArrayList<>();
         available.add(Driver.SYSTEM);
         if (hasDriver(c, Driver.TURNIP)) available.add(Driver.TURNIP);
-        // Keep PanVK opt-in, as in the earlier Mali-G52 setup. Merely bundling it must
-        // not make every boot probe it: create files/gpu-panvk to try it first.
-        boolean optInPanvk = hasDriver(c, Driver.PANVK) && home != null
-                && new File(home, "gpu-panvk").isFile();
         DriverMode pref = DriverMode.current(c);
+        boolean panvkSelected = pref == DriverMode.PANVK;
+        boolean panvkMarker = pref == DriverMode.AUTO && home != null
+                && new File(home, "gpu-panvk").isFile();
+        boolean optInPanvk = hasDriver(c, Driver.PANVK) && (panvkSelected || panvkMarker);
+        if (optInPanvk) available.add(Driver.PANVK);
+        if (panvkSelected) {
+            available.remove(Driver.PANVK);
+            if (hasDriver(c, Driver.PANVK)) available.add(0, Driver.PANVK);
+            return available;
+        }
         if (pref == DriverMode.TURNIP && available.contains(Driver.TURNIP)) {
             available.remove(Driver.TURNIP);
             available.add(0, Driver.TURNIP);
-            if (optInPanvk) available.add(0, Driver.PANVK);
             return available;
         }
-        if (pref == DriverMode.SYSTEM) {
-            if (optInPanvk) available.add(0, Driver.PANVK);
-            return available;
-        }
+        if (pref == DriverMode.SYSTEM) return available;
         String currentStamp = stamp(c);
         if (available.contains(Driver.TURNIP) && preferTurnip(home, currentStamp, Device.current(c))) {
             available.remove(Driver.TURNIP);
@@ -378,7 +381,10 @@ final class Gpu {
                 }
             }
         }
-        if (optInPanvk) available.add(0, Driver.PANVK);
+        if (optInPanvk) {
+            available.remove(Driver.PANVK);
+            available.add(0, Driver.PANVK);
+        }
         return available;
     }
 
