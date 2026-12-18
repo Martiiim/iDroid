@@ -240,8 +240,21 @@ jobs:
               mkdir -p "$d"
               if [ -d "$saved" ]; then mv "$saved" "$d/target"; fi
             done
-            scripts/gpu-sources.sh reims-vgpu metal2vulkan
+            if scripts/gpu-sources.sh reims-vgpu metal2vulkan; then
+              echo "GPU sources applied after clearing the stale working copies"
+            else
+              echo "Regenerating canonical metal2vulkan patches from the applied source commits"
+              scripts/gpu-sources.sh save metal2vulkan
+              scripts/gpu-sources.sh reims-vgpu metal2vulkan
+            fi
           fi
+      - name: Upload canonical metal2vulkan patch series
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: metal2vulkan-patches-${{ github.sha }}
+          path: gpu/patches/metal2vulkan/
+
           cd work/src/reims-vgpu
           rustup toolchain install   # the one its rust-toolchain.toml names
           rustup target add aarch64-linux-android
