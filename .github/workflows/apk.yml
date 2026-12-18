@@ -287,7 +287,7 @@ jobs:
       - name: GPU host
         run: scripts/build-gpu.sh host
 
-      - name: Download faux123 universal PanVK v2.0.0 (Mali-G52 benchmarked)
+      - name: Download soulexit PanVK v1.3.0 (Mali-G52 Bifrost)
         run: |
           set -euo pipefail
           sh scripts/fetch-panvk.sh
