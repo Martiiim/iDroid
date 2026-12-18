@@ -215,7 +215,7 @@ jobs:
             if scripts/gpu-sources.sh save metal2vulkan; then
               echo "Regenerated metal2vulkan patch series from the cached working copy:"
               cat gpu/patches/metal2vulkan/series
-              cat gpu/patches/metal2vulkan/Allow-non-coherent-host-pointer-imports-on-aarch64-A.patch
+              for f in gpu/patches/metal2vulkan/*non-coherent*.patch; do [ -f "$f" ] && cat "$f"; done
             else
               echo "Cached metal2vulkan working copy could not be saved; continuing with the committed series."
             fi
