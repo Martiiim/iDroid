@@ -1,0 +1,70 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: iDroid GPU Integration <idroid@localhost>
+Date: Fri, 18 Dec 2026 08:00:00 +0000
+Subject: [PATCH] gpu: accept the Mali-G52's 384-thread compute limit
+
+The Mali-G52 reports 384 maximum compute invocations and 384 along the
+first two workgroup axes. Keep the small floor's other requirements
+unchanged, but lower its compute limit to the device's actual values.
+
+The runtime and driver still reject or split workgroups beyond the
+hardware limit; this does not advertise a larger Vulkan capability.
+
+---
+ crates/metal2vulkan-runtime/src/floor.rs      |  2 +-
+ crates/metal2vulkan-runtime/src/tests/floor.rs | 24 ++++++++++----------
+ 2 files changed, 13 insertions(+), 13 deletions(-)
+
+diff --git a/crates/metal2vulkan-runtime/src/floor.rs b/crates/metal2vulkan-runtime/src/floor.rs
+--- a/crates/metal2vulkan-runtime/src/floor.rs
++++ b/crates/metal2vulkan-runtime/src/floor.rs
+@@ -1,3 +1,3 @@
+ /// A compute workgroup's threads, in all and along each of the first two axes, under the
+ /// small floor ([`small`]).
+-pub(crate) const SMALL_WORKGROUP: u32 = 512;
++pub(crate) const SMALL_WORKGROUP: u32 = 384;
+diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulkan-runtime/src/tests/floor.rs
+--- a/crates/metal2vulkan-runtime/src/tests/floor.rs
++++ b/crates/metal2vulkan-runtime/src/tests/floor.rs
+@@ -1,22 +1,22 @@
+-/// A device as ARM's Mali-G78 is: at the floor but for `shaderOutputLayer` and compute
+-/// workgroups of 512 threads.
+-fn under_the_floor_as_a_g78() -> Queried {
++/// A Mali-G52-like device: no `shaderOutputLayer`, with 384-thread compute limits.
++fn under_the_floor_as_a_g52() -> Queried {
+     let mut device = at_the_floor();
+     device.features.vulkan12.shader_output_layer = vk::FALSE;
+-    device.limits.max_compute_work_group_invocations = 512;
+-    device.limits.max_compute_work_group_size = [512, 512, 512];
++    device.limits.max_compute_work_group_invocations = 384;
++    device.limits.max_compute_work_group_size = [384, 384, 64];
+     device
+ }
+ 
+ #[test]
+-fn the_small_floor_takes_a_device_without_the_layer_output_and_with_workgroups_of_512() {
+-    let device = under_the_floor_as_a_g78();
++fn the_small_floor_takes_a_mali_g52_with_workgroups_of_384() {
++    let device = under_the_floor_as_a_g52();
+     let below = crate::floor::decide_under(&device, false).expect_err("under the floor");
+     let named: Vec<String> = below.missing.iter().map(|m| format!("{m:?}")).collect();
+     assert_eq!(named.len(), 4, "{named:?}");
+@@ -1,14 +1,14 @@
+ fn the_small_floor_enables_the_layer_output_where_reported_and_is_the_floor_otherwise() {
+     let capabilities =
+         crate::floor::decide_under(&at_the_floor(), true).unwrap_or_else(|below| panic!("{below}"));
+     assert_eq!(capabilities.features.vulkan12.shader_output_layer, vk::TRUE);
+-    // Workgroups under 512 are under it too, and so is everything else the floor asks for.
+-    let mut device = under_the_floor_as_a_g78();
+-    device.limits.max_compute_work_group_invocations = 511;
++    // Workgroups under 384 are under it too, and so is everything else the floor asks for.
++    let mut device = under_the_floor_as_a_g52();
++    device.limits.max_compute_work_group_invocations = 383;
+     assert!(crate::floor::decide_under(&device, true).is_err());
+-    let mut device = under_the_floor_as_a_g78();
++    let mut device = under_the_floor_as_a_g52();
+     device.features.core.shader_int64 = vk::FALSE;
+     assert!(crate::floor::decide_under(&device, true).is_err());
+ }
+-- 
+2.43.0
