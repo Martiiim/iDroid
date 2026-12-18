@@ -21,7 +21,6 @@ R10Unorm_PACKED-and-RG10Unorm_PACKED-compile-pass-re.patch
 A-kernel-s-volatile-images-take-the-Vulkan-memory-mo.patch
 Guard-unowned-texture-descriptors-when-the-device-la.patch
 Allow-non-coherent-host-pointer-imports-on-aarch64-A.patch
-Allow-PanVK-non-coherent-host-pointer-imports.patch
 A-Shared-block-whose-host-writes-are-announced-copie.patch
 logicOp-and-dualSrcBlend-leave-the-floor.patch
 Test-camera-usage-and-odd-extents-on-two-plane-RGB-r.patch
