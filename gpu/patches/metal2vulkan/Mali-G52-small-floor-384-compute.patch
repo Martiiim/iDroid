@@ -71,5 +71,6 @@ diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulka
 +    let mut device = under_the_floor_as_a_g52();
      device.features.core.shader_int64 = vk::FALSE;
      assert!(crate::floor::decide_under(&device, true).is_err());
+ }
 -- 
 2.43.0
