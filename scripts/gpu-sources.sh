@@ -156,6 +156,10 @@ same() {
     fi
     if ! cmp -s "$tmp/same-a" "$tmp/same-b"; then
         echo "gpu-sources.sh: patch series entries differ from the applied commits:"
+        echo "  REPO=$REPO, patch directory=$b"
+        echo "  checked-out HEAD=$(git -C "$REPO" rev-parse HEAD)"
+        echo "  patch series from the checkout:"
+        tail -n 10 "$b/series"
         diff -u "$tmp/same-a" "$tmp/same-b" || true
         return 1
     fi
