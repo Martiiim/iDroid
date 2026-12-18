@@ -154,7 +154,11 @@ same() {
     else
         [ ! -e "$b/series" ] || return 1
     fi
-    cmp -s "$tmp/same-a" "$tmp/same-b" || return 1
+    if ! cmp -s "$tmp/same-a" "$tmp/same-b"; then
+        echo "gpu-sources.sh: patch series entries differ from the applied commits:"
+        diff -u "$tmp/same-a" "$tmp/same-b" || true
+        return 1
+    fi
     while IFS= read -r f || [ -n "$f" ]; do
         [ -n "$f" ] || continue
         if ! cmp -s <(hunks < "$a/$f") <(hunks < "$b/$f"); then
