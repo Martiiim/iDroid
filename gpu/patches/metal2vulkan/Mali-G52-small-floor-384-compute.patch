@@ -58,7 +58,7 @@ index 0000000000000000000000000000000000000000..00000000000000000000000000000000
      let below = crate::floor::decide_under(&device, false).expect_err("under the floor");
      let named: Vec<String> = below.missing.iter().map(|m| format!("{m:?}")).collect();
      assert_eq!(named.len(), 4, "{named:?}");
-@@ -514,11 +514,11 @@
+@@ -514,12 +514,11 @@
      let capabilities =
          crate::floor::decide_under(&at_the_floor(), true).unwrap_or_else(|below| panic!("{below}"));
      assert_eq!(capabilities.features.vulkan12.shader_output_layer, vk::TRUE);
