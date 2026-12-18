@@ -188,6 +188,9 @@ index aa1eae0772b5272349dac25e23d903d0075f7f54..6fa344bce6872fe45801cb8f74c5cb8a
 +            cfg!(all(target_os = "android", target_arch = "aarch64"))
 +                && coherence.is_some()
 +                && vulkan12.driver_id == vk::DriverId::ARM_PROPRIETARY;
+         let resolve_modes = ResolveModes {
+             depth: vulkan12.supported_depth_resolve_modes,
+             stencil: vulkan12.supported_stencil_resolve_modes,
 @@ -1124,7 +1137,7 @@ impl Device {
              consumer_features,
              queue,
