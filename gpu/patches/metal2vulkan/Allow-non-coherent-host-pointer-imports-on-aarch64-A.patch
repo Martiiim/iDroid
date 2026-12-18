@@ -188,6 +188,9 @@ index aa1eae0772b5272349dac25e23d903d0075f7f54..e5c370722fe73697c8a758ef2e4416f5
 +            cfg!(all(target_os = "android", target_arch = "aarch64"))
 +                && coherence.is_some()
 +                && matches!(
+                     vulkan12.driver_id,
+                     vk::DriverId::ARM_PROPRIETARY | vk::DriverId::MESA_PANVK
+                 );
 @@ -1124,7 +1137,7 @@ impl Device {
              consumer_features,
              queue,
