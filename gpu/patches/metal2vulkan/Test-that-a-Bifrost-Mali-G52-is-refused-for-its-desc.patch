@@ -21,7 +21,7 @@ diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulka
 index 892b503254714c42b0ff1a30baa1d967ab6eb2db..8d00c91bec66e142c39b81798ec5d5c857ffebfc 100644
 --- a/crates/metal2vulkan-runtime/src/tests/floor.rs
 +++ b/crates/metal2vulkan-runtime/src/tests/floor.rs
-@@ -520,4 +520,90 @@ fn the_small_floor_enables_the_layer_output_where_reported_and_is_the_floor_otherwise() {
+@@ -520,4 +520,91 @@ fn the_small_floor_enables_the_layer_output_where_reported_and_is_the_floor_otherwise() {
      let mut device = under_the_floor_as_a_g52();
      device.features.core.shader_int64 = vk::FALSE;
      assert!(crate::floor::decide_under(&device, true).is_err());
@@ -60,7 +60,7 @@ index 892b503254714c42b0ff1a30baa1d967ab6eb2db..8d00c91bec66e142c39b81798ec5d5c8
 +    device.limits.max_sampler_allocation_count = u32::MAX;
 +    device
 +}
-+
+
 +/// The baseline of the bounded descriptor fallback: the floor refuses the Bifrost G52 for its
 +/// descriptor model alone, with or without the small floor. Everything else the floor asks of
 +/// it (the 384-thread compute limits and `shaderOutputLayer` aside, which the small floor
