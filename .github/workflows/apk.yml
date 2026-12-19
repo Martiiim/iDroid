@@ -243,9 +243,14 @@ jobs:
             if scripts/gpu-sources.sh reims-vgpu metal2vulkan; then
               echo "GPU sources applied after clearing the stale working copies"
             else
-              echo "Regenerating canonical metal2vulkan patches from the applied source commits"
-              scripts/gpu-sources.sh save metal2vulkan
-              scripts/gpu-sources.sh reims-vgpu metal2vulkan
+              echo "::error::GPU patch series still fails on clean source checkouts; refusing to rewrite the committed patch series"
+              for d in work/src/reims-vgpu work/src/metal2vulkan; do
+                echo "===== $d status ====="
+                git -C "$d" status --short || true
+                echo "===== $d recent commits ====="
+                git -C "$d" log --oneline -8 || true
+              done
+              exit 1
             fi
           fi
           cd work/src/reims-vgpu
