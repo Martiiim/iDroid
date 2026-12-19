@@ -26,7 +26,7 @@ index 892b503254714c42b0ff1a30baa1d967ab6eb2db..8d00c91bec66e142c39b81798ec5d5c8
      device.features.core.shader_int64 = vk::FALSE;
      assert!(crate::floor::decide_under(&device, true).is_err());
  }
-
+ 
 +/// A Mali-G52 on Bifrost (PanVK, architecture v7) as the device reports it: the G52 of
 +/// [`under_the_floor_as_a_g52`], without the descriptor indexing the floor's heap arrays take
 +/// (`runtimeDescriptorArray`, partially bound, update unused while pending, update after bind,
